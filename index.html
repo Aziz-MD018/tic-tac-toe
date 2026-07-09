@@ -201,6 +201,16 @@
         <input type="text" id="nameO" placeholder="Player 2" maxlength="16" autocomplete="off">
       </div>
 
+      <div class="field hidden" id="difficultyField">
+        <label for="difficulty">Difficulty</label>
+        <select id="difficulty">
+          <option value="0.6">Easy</option>
+          <option value="0.35" selected>Medium</option>
+          <option value="0.15">Hard</option>
+          <option value="0">Unbeatable</option>
+        </select>
+      </div>
+
       <button type="submit" id="startBtn">Start Game</button>
     </form>
   </div>
@@ -245,6 +255,8 @@
   const nameXInput = document.getElementById('nameX');
   const nameOInput = document.getElementById('nameO');
   const nameOField = document.getElementById('nameOField');
+  const difficultyField = document.getElementById('difficultyField');
+  const difficultySelect = document.getElementById('difficulty');
   const gameArea = document.getElementById('gameArea');
 
   const WIN_LINES = [
@@ -259,10 +271,12 @@
   let scores = { X: 0, O: 0, D: 0 };
   let mode = 'pvp';
   let names = { X: 'Player 1', O: 'Player 2' };
+  let mistakeChance = 0.35;
 
   modeSetup.addEventListener('change', () => {
     const isCpu = modeSetup.value === 'cpu';
     nameOField.classList.toggle('hidden', isCpu);
+    difficultyField.classList.toggle('hidden', !isCpu);
   });
 
   setupForm.addEventListener('submit', (e) => {
@@ -270,11 +284,12 @@
     mode = modeSetup.value;
     names.X = nameXInput.value.trim() || 'Player 1';
     names.O = mode === 'cpu' ? 'Computer' : (nameOInput.value.trim() || 'Player 2');
+    mistakeChance = parseFloat(difficultySelect.value);
 
     labelXEl.textContent = names.X;
     labelOEl.textContent = names.O;
     footerNote.textContent = mode === 'cpu'
-      ? names.X + ' vs the Computer.'
+      ? names.X + ' vs the Computer (' + difficultySelect.options[difficultySelect.selectedIndex].text + ').'
       : names.X + ' vs ' + names.O + '.';
 
     setupOverlay.classList.add('hidden');
@@ -373,9 +388,7 @@
   }
 
   // Minimax-based AI that occasionally skips the optimal move so games
-  // aren't always draws. Higher MISTAKE_CHANCE = more winnable for the human.
-  const MISTAKE_CHANCE = 0.35;
-
+  // aren't always draws. Higher mistakeChance = more winnable for the human.
   function bestMove() {
     const moves = [];
     for (let i = 0; i < 9; i++) {
@@ -388,7 +401,7 @@
     }
     moves.sort((a, b) => b.score - a.score);
 
-    if (moves.length > 1 && Math.random() < MISTAKE_CHANCE) {
+    if (moves.length > 1 && Math.random() < mistakeChance) {
       const pool = moves.slice(1);
       return pool[Math.floor(Math.random() * pool.length)].index;
     }
